@@ -10,6 +10,7 @@ updates:
           - "*"
     ignore:
       - dependency-name: "io.papermc.paper:paper-api"
+      - dependency-name: "com.sk89q.worldguard:worldguard-bukkit"
 
   - package-ecosystem: github-actions
     directory: /
