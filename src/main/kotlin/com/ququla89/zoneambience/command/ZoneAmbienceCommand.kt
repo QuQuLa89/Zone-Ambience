@@ -39,12 +39,7 @@ class ZoneAmbienceCommand(
     private val timeFormatter =
         DateTimeFormatter.ofPattern("MM/dd HH:mm:ss").withZone(ZoneId.systemDefault())
 
-    override fun onCommand(
-        sender: CommandSender,
-        command: Command,
-        label: String,
-        args: Array<out String>,
-    ): Boolean {
+    override fun onCommand(sender: CommandSender, command: Command, label: String, args: Array<out String>): Boolean {
         if (args.isEmpty() || args[0].equals("help", ignoreCase = true)) {
             sendHelp(sender)
             return true
@@ -52,22 +47,35 @@ class ZoneAmbienceCommand(
 
         when (args[0].lowercase()) {
             "toggle" -> handleToggle(sender)
+
             "wand" -> handleWand(sender)
+
             "shape" -> handleShape(sender, args)
+
             "radius" -> handleRadius(sender, args)
+
             "height" -> handleHeight(sender, args)
+
             "visualize",
             "vis",
             -> handleVisualize(sender)
+
             "create" -> handleCreate(sender, args)
+
             "list" -> handleList(sender, args)
+
             "edit" -> handleEdit(sender, args)
+
             "remove",
             "delete",
             -> handleRemove(sender, args)
+
             "give" -> handleGive(sender, args)
+
             "history" -> handleHistory(sender, args)
+
             "rollback" -> handleRollback(sender, args)
+
             else -> sendHelp(sender)
         }
         return true
@@ -105,10 +113,7 @@ class ZoneAmbienceCommand(
         player.sendMessage(Component.text("パーティクル範囲指定ワンドを配布しました。", NamedTextColor.AQUA))
     }
 
-    private fun handleShape(
-        sender: CommandSender,
-        args: Array<out String>,
-    ) {
+    private fun handleShape(sender: CommandSender, args: Array<out String>) {
         val player = requirePlayer(sender) ?: return
         if (!player.hasPermission("zoneambience.wand")) {
             player.sendMessage(Component.text("権限がありません。", NamedTextColor.RED))
@@ -121,10 +126,12 @@ class ZoneAmbienceCommand(
                 "cuboid",
                 "rect",
                 -> ShapeMode.BOX
+
                 "cylinder",
                 "cyl",
                 "circle",
                 -> ShapeMode.CYLINDER
+
                 else -> {
                     player.sendMessage(
                         Component.text("使い方: /zamb shape <box|cylinder>", NamedTextColor.YELLOW),
@@ -136,10 +143,7 @@ class ZoneAmbienceCommand(
         player.sendMessage(Component.text("選択形状を [$mode] に設定しました。", NamedTextColor.AQUA))
     }
 
-    private fun handleRadius(
-        sender: CommandSender,
-        args: Array<out String>,
-    ) {
+    private fun handleRadius(sender: CommandSender, args: Array<out String>) {
         val player = requirePlayer(sender) ?: return
         if (!player.hasPermission("zoneambience.wand")) {
             player.sendMessage(Component.text("権限がありません。", NamedTextColor.RED))
@@ -154,10 +158,7 @@ class ZoneAmbienceCommand(
         player.sendMessage(Component.text("円柱モードの半径を $radius に設定しました。", NamedTextColor.AQUA))
     }
 
-    private fun handleHeight(
-        sender: CommandSender,
-        args: Array<out String>,
-    ) {
+    private fun handleHeight(sender: CommandSender, args: Array<out String>) {
         val player = requirePlayer(sender) ?: return
         if (!player.hasPermission("zoneambience.wand")) {
             player.sendMessage(Component.text("権限がありません。", NamedTextColor.RED))
@@ -188,10 +189,7 @@ class ZoneAmbienceCommand(
         )
     }
 
-    private fun handleCreate(
-        sender: CommandSender,
-        args: Array<out String>,
-    ) {
+    private fun handleCreate(sender: CommandSender, args: Array<out String>) {
         val player = requirePlayer(sender) ?: return
         if (!player.hasPermission("zoneambience.create")) {
             player.sendMessage(Component.text("コマンドでの新規作成権限がありません。", NamedTextColor.RED))
@@ -223,6 +221,7 @@ class ZoneAmbienceCommand(
                 player.sendMessage(Component.text(check.message, NamedTextColor.RED))
                 return
             }
+
             ValidationResult.Ok -> Unit
         }
 
@@ -241,10 +240,7 @@ class ZoneAmbienceCommand(
         guiManager.openEditor(player, area, returnShowAll = false)
     }
 
-    private fun handleList(
-        sender: CommandSender,
-        args: Array<out String>,
-    ) {
+    private fun handleList(sender: CommandSender, args: Array<out String>) {
         val player = requirePlayer(sender) ?: return
         if (!player.hasPermission("zoneambience.wand")) {
             player.sendMessage(Component.text("権限がありません。", NamedTextColor.RED))
@@ -258,10 +254,7 @@ class ZoneAmbienceCommand(
         guiManager.openList(player, showAll = showAll, page = 0)
     }
 
-    private fun handleEdit(
-        sender: CommandSender,
-        args: Array<out String>,
-    ) {
+    private fun handleEdit(sender: CommandSender, args: Array<out String>) {
         val player = requirePlayer(sender) ?: return
         val query = args.getOrNull(1)
         if (query.isNullOrBlank()) {
@@ -280,10 +273,7 @@ class ZoneAmbienceCommand(
         guiManager.openEditor(player, area)
     }
 
-    private fun handleRemove(
-        sender: CommandSender,
-        args: Array<out String>,
-    ) {
+    private fun handleRemove(sender: CommandSender, args: Array<out String>) {
         val query = args.getOrNull(1)
         if (query.isNullOrBlank()) {
             sender.sendMessage(Component.text("使い方: /zamb remove <エリア名またはID>", NamedTextColor.YELLOW))
@@ -307,10 +297,7 @@ class ZoneAmbienceCommand(
         sender.sendMessage(Component.text("エリア「${area.name}」を削除しました。", NamedTextColor.YELLOW))
     }
 
-    private fun handleGive(
-        sender: CommandSender,
-        args: Array<out String>,
-    ) {
+    private fun handleGive(sender: CommandSender, args: Array<out String>) {
         if (!sender.hasPermission("zoneambience.give")) {
             sender.sendMessage(Component.text("アイテム発行権限がありません。", NamedTextColor.RED))
             return
@@ -321,7 +308,9 @@ class ZoneAmbienceCommand(
         if (targetName == null || presetKey == null) {
             sender.sendMessage(
                 Component.text(
-                    "使い方: /zamb give <プレイヤー> <プリセット> [個数] (プリセット: ${BuiltInItemPresets.presets.keys.joinToString(", ")})",
+                    "使い方: /zamb give <プレイヤー> <プリセット> [個数] (プリセット: ${BuiltInItemPresets.presets.keys.joinToString(
+                        ", ",
+                    )})",
                     NamedTextColor.YELLOW,
                 ),
             )
@@ -355,10 +344,7 @@ class ZoneAmbienceCommand(
         )
     }
 
-    private fun handleHistory(
-        sender: CommandSender,
-        args: Array<out String>,
-    ) {
+    private fun handleHistory(sender: CommandSender, args: Array<out String>) {
         if (!sender.hasPermission("zoneambience.history")) {
             sender.sendMessage(Component.text("操作履歴の閲覧権限がありません。", NamedTextColor.RED))
             return
@@ -384,10 +370,7 @@ class ZoneAmbienceCommand(
         }
     }
 
-    private fun handleRollback(
-        sender: CommandSender,
-        args: Array<out String>,
-    ) {
+    private fun handleRollback(sender: CommandSender, args: Array<out String>) {
         if (!sender.hasPermission("zoneambience.rollback")) {
             sender.sendMessage(Component.text("ロールバック権限がありません。", NamedTextColor.RED))
             return
@@ -401,10 +384,12 @@ class ZoneAmbienceCommand(
         when (val result = areaService.rollback(historyId, actorUuid, sender.name)) {
             RollbackResult.NotFound ->
                 sender.sendMessage(Component.text("履歴ID #$historyId が見つかりません。", NamedTextColor.RED))
+
             RollbackResult.NothingToChange ->
                 sender.sendMessage(
                     Component.text("現在の状態は既に履歴 #$historyId の変更前と同じです。", NamedTextColor.YELLOW),
                 )
+
             is RollbackResult.Success -> {
                 val label = result.restoredArea?.name ?: result.entry.areaName
                 val stateMsg = if (result.restoredArea == null) "削除された状態へ戻しました" else "変更前の状態へ復元しました"
@@ -483,7 +468,9 @@ class ZoneAmbienceCommand(
         if (args.size == 2) {
             return when (args[0].lowercase()) {
                 "shape" -> listOf("box", "cylinder").filter { it.startsWith(args[1], ignoreCase = true) }
+
                 "list" -> if (sender.hasPermission("zoneambience.admin")) listOf("all") else emptyList()
+
                 "edit",
                 "remove",
                 "history",
@@ -498,6 +485,7 @@ class ZoneAmbienceCommand(
                         }.map { it.name }
                         .filter { it.startsWith(args[1], ignoreCase = true) }
                 }
+
                 "give" ->
                     if (sender.hasPermission("zoneambience.give")) {
                         Bukkit
@@ -508,6 +496,7 @@ class ZoneAmbienceCommand(
                     } else {
                         emptyList()
                     }
+
                 else -> emptyList()
             }
         }

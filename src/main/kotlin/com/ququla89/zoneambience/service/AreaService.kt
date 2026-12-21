@@ -11,20 +11,14 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 sealed interface RollbackResult {
-    data class Success(
-        val entry: HistoryEntry,
-        val restoredArea: ParticleArea?,
-    ) : RollbackResult
+    data class Success(val entry: HistoryEntry, val restoredArea: ParticleArea?) : RollbackResult
 
     data object NotFound : RollbackResult
 
     data object NothingToChange : RollbackResult
 }
 
-class AreaService(
-    private val repository: AreaRepository,
-    private val maxHistoryEntries: Int = 500,
-) {
+class AreaService(private val repository: AreaRepository, private val maxHistoryEntries: Int = 500) {
     private val areas = LinkedHashMap<String, ParticleArea>()
     private val history = ArrayDeque<HistoryEntry>()
     private val disabledPlayers = ConcurrentHashMap.newKeySet<UUID>()
@@ -76,7 +70,8 @@ class AreaService(
 
     fun findById(id: String): ParticleArea? = areas[id]
 
-    fun findByIdOrName(query: String): ParticleArea? = areas[query] ?: areas.values.firstOrNull { it.name.equals(query, ignoreCase = true) }
+    fun findByIdOrName(query: String): ParticleArea? =
+        areas[query] ?: areas.values.firstOrNull { it.name.equals(query, ignoreCase = true) }
 
     fun generateItemAreaId(): String {
         while (true) {
@@ -176,16 +171,10 @@ class AreaService(
         return removed
     }
 
-    fun reclaimArea(
-        id: String,
-        actorUuid: UUID,
-        actorName: String,
-    ): ParticleArea? = deleteArea(id, actorUuid, actorName, HistoryAction.RECLAIM)
+    fun reclaimArea(id: String, actorUuid: UUID, actorName: String): ParticleArea? =
+        deleteArea(id, actorUuid, actorName, HistoryAction.RECLAIM)
 
-    fun listHistory(
-        areaQuery: String? = null,
-        limit: Int = 20,
-    ): List<HistoryEntry> {
+    fun listHistory(areaQuery: String? = null, limit: Int = 20): List<HistoryEntry> {
         val safeLimit = limit.coerceIn(1, 100)
         val filtered =
             if (areaQuery.isNullOrBlank()) {
@@ -199,11 +188,7 @@ class AreaService(
         return filtered.asReversed().take(safeLimit)
     }
 
-    fun rollback(
-        historyId: Long,
-        actorUuid: UUID,
-        actorName: String,
-    ): RollbackResult {
+    fun rollback(historyId: Long, actorUuid: UUID, actorName: String): RollbackResult {
         val targetEntry = history.firstOrNull { it.id == historyId } ?: return RollbackResult.NotFound
         val areaId = targetEntry.areaId
         val current = areas[areaId]

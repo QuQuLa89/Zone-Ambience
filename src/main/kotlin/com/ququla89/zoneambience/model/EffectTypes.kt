@@ -8,11 +8,7 @@ import org.bukkit.Particle
 import org.bukkit.Sound
 
 /** Paper 26.3 のレジストリ依存 enum を静的初期化時に評価しないよう、 すべての定義は文字列キーで保持し、実行時に遅延解決する。 */
-enum class ParticlePreset(
-    val displayName: String,
-    val particleKey: String?,
-    val iconMaterialKey: String,
-) {
+enum class ParticlePreset(val displayName: String, val particleKey: String?, val iconMaterialKey: String) {
     NONE("なし", null, "GRAY_STAINED_GLASS_PANE"),
     CHERRY_LEAVES("桜の花びら", "CHERRY_LEAVES", "PINK_PETALS"),
     SPORE_BLOSSOM("胞子の花", "SPORE_BLOSSOM_AIR", "SPORE_BLOSSOM"),
@@ -44,14 +40,12 @@ enum class ParticlePreset(
     fun resolveIconMaterial(): Material = resolveMaterialSafely(iconMaterialKey, "PAPER")
 
     companion object {
-        fun fromKey(raw: String?): ParticlePreset = entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: NONE
+        fun fromKey(raw: String?): ParticlePreset =
+            entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: NONE
     }
 }
 
-enum class PseudoWeather(
-    val displayName: String,
-    val iconMaterialKey: String,
-) {
+enum class PseudoWeather(val displayName: String, val iconMaterialKey: String) {
     NONE("なし", "SUNFLOWER"),
     RAIN("疑似雨 (砂漠でも降る)", "WATER_BUCKET"),
     SNOW("疑似雪 (砂漠でも降る)", "SNOWBALL"),
@@ -66,15 +60,12 @@ enum class PseudoWeather(
     fun resolveIconMaterial(): Material = resolveMaterialSafely(iconMaterialKey, "PAPER")
 
     companion object {
-        fun fromKey(raw: String?): PseudoWeather = entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: NONE
+        fun fromKey(raw: String?): PseudoWeather =
+            entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: NONE
     }
 }
 
-enum class TimePreset(
-    val displayName: String,
-    val ticks: Long?,
-    val iconMaterialKey: String,
-) {
+enum class TimePreset(val displayName: String, val ticks: Long?, val iconMaterialKey: String) {
     DEFAULT("ワールド準拠", null, "CLOCK"),
     DAWN("夜明け", 23000L, "ORANGE_DYE"),
     MORNING("朝", 1000L, "YELLOW_DYE"),
@@ -91,7 +82,8 @@ enum class TimePreset(
     fun resolveIconMaterial(): Material = resolveMaterialSafely(iconMaterialKey, "CLOCK")
 
     companion object {
-        fun fromKey(raw: String?): TimePreset = entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: DEFAULT
+        fun fromKey(raw: String?): TimePreset =
+            entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: DEFAULT
     }
 }
 
@@ -142,7 +134,8 @@ enum class AmbientSoundPreset(
     fun resolveIconMaterial(): Material = resolveMaterialSafely(iconMaterialKey, "NOTE_BLOCK")
 
     companion object {
-        fun fromKey(raw: String?): AmbientSoundPreset = entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: NONE
+        fun fromKey(raw: String?): AmbientSoundPreset =
+            entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: NONE
     }
 }
 
@@ -157,11 +150,10 @@ data class ParticleEffectConfig(
 ) {
     fun normalized(): ParticleEffectConfig = copy(density = density.coerceIn(1, 5))
 
-    fun hasAnyVisualOrAudio(): Boolean =
-        particle != ParticlePreset.NONE ||
-            weather != PseudoWeather.NONE ||
-            time != TimePreset.DEFAULT ||
-            sound != AmbientSoundPreset.NONE
+    fun hasAnyVisualOrAudio(): Boolean = particle != ParticlePreset.NONE ||
+        weather != PseudoWeather.NONE ||
+        time != TimePreset.DEFAULT ||
+        sound != AmbientSoundPreset.NONE
 }
 
 object BuiltInItemPresets {
@@ -262,10 +254,7 @@ object BuiltInItemPresets {
     fun find(key: String): ParticleEffectConfig? = presets[key.lowercase()]
 }
 
-fun resolveMaterialSafely(
-    key: String,
-    fallbackKey: String,
-): Material {
+fun resolveMaterialSafely(key: String, fallbackKey: String): Material {
     val resolved = runCatching { Material.valueOf(key) }.getOrNull()
     if (resolved != null && !resolved.isAir) return resolved
     return runCatching { Material.valueOf(fallbackKey) }.getOrDefault(Material.PAPER)
@@ -280,10 +269,9 @@ fun resolveNonPlaceableMaterial(key: String): Material {
     return Material.PINK_DYE
 }
 
-fun resolveSoundByKey(minecraftKey: String): Sound? =
-    runCatching {
-        RegistryAccess
-            .registryAccess()
-            .getRegistry(RegistryKey.SOUND_EVENT)
-            .get(NamespacedKey.minecraft(minecraftKey))
-    }.getOrNull()
+fun resolveSoundByKey(minecraftKey: String): Sound? = runCatching {
+    RegistryAccess
+        .registryAccess()
+        .getRegistry(RegistryKey.SOUND_EVENT)
+        .get(NamespacedKey.minecraft(minecraftKey))
+}.getOrNull()

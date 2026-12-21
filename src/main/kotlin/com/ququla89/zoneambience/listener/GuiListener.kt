@@ -16,9 +16,7 @@ import org.bukkit.event.inventory.InventoryDragEvent
  * タイトル文字列ではなく専用 InventoryHolder のみで GUI を識別し、
  * COLLECT_TO_CURSOR・SHIFT_CLICK・HOTBAR_SWAP・InventoryDragEvent による アイテム引き出し・混入を確実に防止する。
  */
-class GuiListener(
-    private val guiManager: AreaGuiManager,
-) : Listener {
+class GuiListener(private val guiManager: AreaGuiManager) : Listener {
     @EventHandler(priority = EventPriority.HIGH)
     fun onInventoryClick(event: InventoryClickEvent) {
         val topInv = event.view.topInventory
@@ -35,8 +33,10 @@ class GuiListener(
 
         when (holder) {
             is AreaListHolder -> guiManager.handleListClick(player, holder, rawSlot)
+
             is AreaEditorHolder ->
                 guiManager.handleEditorClick(player, holder, topInv, rawSlot, event.isRightClick)
+
             is AreaOptionSelectHolder -> guiManager.handleOptionSelectClick(player, holder, rawSlot)
         }
     }

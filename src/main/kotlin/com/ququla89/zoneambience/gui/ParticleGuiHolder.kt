@@ -3,9 +3,7 @@ package com.ququla89.zoneambience.gui
 import org.bukkit.inventory.Inventory
 import org.bukkit.inventory.InventoryHolder
 
-enum class EffectSelectionCategory(
-    val title: String,
-) {
+enum class EffectSelectionCategory(val title: String) {
     PARTICLE("パーティクルを選択"),
     WEATHER("疑似天候を選択"),
     TIME("個人時間を選択"),

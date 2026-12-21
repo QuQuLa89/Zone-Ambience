@@ -15,14 +15,10 @@ import java.util.logging.Level
 sealed interface ProtectionResult {
     data object Allowed : ProtectionResult
 
-    data class Denied(
-        val reason: String,
-    ) : ProtectionResult
+    data class Denied(val reason: String) : ProtectionResult
 }
 
-class WorldGuardHook(
-    private val plugin: JavaPlugin,
-) {
+class WorldGuardHook(private val plugin: JavaPlugin) {
     private var areaFlag: StateFlag? = null
     private var warned = false
 
@@ -35,11 +31,7 @@ class WorldGuardHook(
         }
     }
 
-    fun canModifyArea(
-        player: Player,
-        world: World,
-        shape: AreaShape,
-    ): ProtectionResult {
+    fun canModifyArea(player: Player, world: World, shape: AreaShape): ProtectionResult {
         if (player.hasPermission("zoneambience.admin")) {
             return ProtectionResult.Allowed
         }
@@ -58,10 +50,7 @@ class WorldGuardHook(
         }
     }
 
-    fun isDisplayAllowed(
-        player: Player,
-        location: Location,
-    ): Boolean {
+    fun isDisplayAllowed(player: Player, location: Location): Boolean {
         val flag = areaFlag ?: return true
         val wgPlugin = plugin.server.pluginManager.getPlugin("WorldGuard")
         if (wgPlugin == null || !wgPlugin.isEnabled) return true
@@ -94,12 +83,7 @@ private object WorldGuardDelegate {
         }
     }
 
-    fun canModifyArea(
-        player: Player,
-        world: World,
-        shape: AreaShape,
-        flag: StateFlag?,
-    ): ProtectionResult {
+    fun canModifyArea(player: Player, world: World, shape: AreaShape, flag: StateFlag?): ProtectionResult {
         val wg = WorldGuard.getInstance()
         val localPlayer = WorldGuardPlugin.inst().wrapPlayer(player)
         val adaptedWorld = BukkitAdapter.adapt(world)
@@ -123,11 +107,7 @@ private object WorldGuardDelegate {
         return ProtectionResult.Allowed
     }
 
-    fun isDisplayAllowed(
-        player: Player,
-        location: Location,
-        flag: StateFlag,
-    ): Boolean {
+    fun isDisplayAllowed(player: Player, location: Location, flag: StateFlag): Boolean {
         val query =
             WorldGuard
                 .getInstance()

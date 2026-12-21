@@ -19,10 +19,7 @@ import java.util.UUID
 import java.util.logging.Level
 import java.util.logging.Logger
 
-class YamlAreaRepository(
-    private val dataFolder: File,
-    private val logger: Logger? = null,
-) : AreaRepository {
+class YamlAreaRepository(private val dataFolder: File, private val logger: Logger? = null) : AreaRepository {
     private val areasFile: File
         get() = File(dataFolder, "areas.yml")
 
@@ -52,10 +49,7 @@ class YamlAreaRepository(
         atomicWrite(areasFile, yaml.saveToString())
     }
 
-    override fun saveHistory(
-        history: List<HistoryEntry>,
-        nextHistoryId: Long,
-    ) {
+    override fun saveHistory(history: List<HistoryEntry>, nextHistoryId: Long) {
         val yaml = YamlConfiguration()
         yaml.set("next-id", nextHistoryId)
         for (entry in history) {
@@ -146,10 +140,7 @@ class YamlAreaRepository(
             .toSet()
     }
 
-    private fun writeArea(
-        section: ConfigurationSection,
-        area: ParticleArea,
-    ) {
+    private fun writeArea(section: ConfigurationSection, area: ParticleArea) {
         section.set("id", area.id)
         section.set("name", area.name)
         section.set("world", area.worldName)
@@ -170,6 +161,7 @@ class YamlAreaRepository(
                 shapeSection.set("max-y", shape.maxY)
                 shapeSection.set("max-z", shape.maxZ)
             }
+
             is AreaShape.Cylinder -> {
                 shapeSection.set("type", "CYLINDER")
                 shapeSection.set("center-x", shape.centerX)
@@ -192,10 +184,7 @@ class YamlAreaRepository(
         }
     }
 
-    private fun readArea(
-        fallbackId: String,
-        section: ConfigurationSection,
-    ): ParticleArea? {
+    private fun readArea(fallbackId: String, section: ConfigurationSection): ParticleArea? {
         val id = AreaIdValidator.sanitizeOrNull(section.getString("id") ?: fallbackId) ?: return null
         val worldName = section.getString("world")?.takeIf { it.isNotBlank() } ?: return null
         val ownerUuid =
@@ -211,6 +200,7 @@ class YamlAreaRepository(
                         y2 = shapeSection.getInt("max-y"),
                         radius = shapeSection.getDouble("radius", 5.0),
                     )
+
                 else ->
                     AreaShape.Box.of(
                         x1 = shapeSection.getInt("min-x"),
@@ -247,10 +237,7 @@ class YamlAreaRepository(
         )
     }
 
-    private fun atomicWrite(
-        target: File,
-        content: String,
-    ) {
+    private fun atomicWrite(target: File, content: String) {
         try {
             dataFolder.mkdirs()
             val temp = File(dataFolder, "${target.name}.tmp")

@@ -16,24 +16,21 @@ data class AreaLimitsConfig(
     val maxCylinderHeight: Int,
 ) {
     companion object {
-        fun fromConfig(config: FileConfiguration): AreaLimitsConfig =
-            AreaLimitsConfig(
-                maxAreasPerPlayer = config.getInt("limits.max-areas-per-player", 10).coerceAtLeast(1),
-                maxBoxSide = config.getInt("limits.max-box-side", 64).coerceAtLeast(1),
-                maxBoxVolume = config.getLong("limits.max-box-volume", 65536L).coerceAtLeast(1L),
-                maxCylinderRadius =
-                    config.getDouble("limits.max-cylinder-radius", 32.0).coerceAtLeast(1.0),
-                maxCylinderHeight = config.getInt("limits.max-cylinder-height", 64).coerceAtLeast(1),
-            )
+        fun fromConfig(config: FileConfiguration): AreaLimitsConfig = AreaLimitsConfig(
+            maxAreasPerPlayer = config.getInt("limits.max-areas-per-player", 10).coerceAtLeast(1),
+            maxBoxSide = config.getInt("limits.max-box-side", 64).coerceAtLeast(1),
+            maxBoxVolume = config.getLong("limits.max-box-volume", 65536L).coerceAtLeast(1L),
+            maxCylinderRadius =
+            config.getDouble("limits.max-cylinder-radius", 32.0).coerceAtLeast(1.0),
+            maxCylinderHeight = config.getInt("limits.max-cylinder-height", 64).coerceAtLeast(1),
+        )
     }
 }
 
 sealed interface ValidationResult {
     data object Ok : ValidationResult
 
-    data class Error(
-        val message: String,
-    ) : ValidationResult
+    data class Error(val message: String) : ValidationResult
 }
 
 class AreaLimitValidator(
@@ -41,11 +38,7 @@ class AreaLimitValidator(
     private val areaService: AreaService,
     private val worldGuardHook: WorldGuardHook,
 ) {
-    fun validateNewArea(
-        player: Player,
-        world: World,
-        shape: AreaShape,
-    ): ValidationResult {
+    fun validateNewArea(player: Player, world: World, shape: AreaShape): ValidationResult {
         val isAdmin = player.hasPermission("zoneambience.admin")
         if (!isAdmin && areaService.countAreasOwnedBy(player.uniqueId) >= limits.maxAreasPerPlayer) {
             return ValidationResult.Error("所持できるパーティクルエリアの上限 (${limits.maxAreasPerPlayer}個) に達しています。")
@@ -53,11 +46,7 @@ class AreaLimitValidator(
         return validateShapeAndProtection(player, world, shape)
     }
 
-    fun validateShapeAndProtection(
-        player: Player,
-        world: World,
-        shape: AreaShape,
-    ): ValidationResult {
+    fun validateShapeAndProtection(player: Player, world: World, shape: AreaShape): ValidationResult {
         val isAdmin = player.hasPermission("zoneambience.admin")
         if (!isAdmin) {
             val shapeError = validateShapeLimits(shape)
@@ -82,6 +71,7 @@ class AreaLimitValidator(
                 }
                 null
             }
+
             is AreaShape.Cylinder -> {
                 if (shape.radius > limits.maxCylinderRadius) {
                     return "円柱エリアの半径が上限 (${limits.maxCylinderRadius}) を超えています。"
