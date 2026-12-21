@@ -31,13 +31,12 @@ class AreaVisualizer(
         config.getDouble("render.visualize-range", 48.0).coerceIn(12.0, 96.0)
     private val toggledPlayers = ConcurrentHashMap.newKeySet<UUID>()
 
-    fun toggle(playerUuid: UUID): Boolean =
-        if (toggledPlayers.remove(playerUuid)) {
-            false
-        } else {
-            toggledPlayers.add(playerUuid)
-            true
-        }
+    fun toggle(playerUuid: UUID): Boolean = if (toggledPlayers.remove(playerUuid)) {
+        false
+    } else {
+        toggledPlayers.add(playerUuid)
+        true
+    }
 
     fun isToggled(playerUuid: UUID): Boolean = toggledPlayers.contains(playerUuid)
 
@@ -53,11 +52,7 @@ class AreaVisualizer(
     }
 
     /** プレイヤーの視線先にある編集可能エリアの中心マーカー（白いパーティクル）を判定して返す。 */
-    fun findTargetedAreaCenter(
-        player: Player,
-        maxDistance: Double = 10.0,
-        hitRadius: Double = 1.6,
-    ): ParticleArea? {
+    fun findTargetedAreaCenter(player: Player, maxDistance: Double = 10.0, hitRadius: Double = 1.6): ParticleArea? {
         if (!isVisualizing(player)) return null
         val world = player.world
         val eye = player.eyeLocation

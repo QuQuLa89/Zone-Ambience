@@ -72,10 +72,7 @@ class WandAndItemUseListener(
         }
     }
 
-    private fun handleWand(
-        player: Player,
-        event: PlayerInteractEvent,
-    ) {
+    private fun handleWand(player: Player, event: PlayerInteractEvent) {
         if (!player.hasPermission("zoneambience.wand")) {
             player.sendMessage(Component.text("ワンドを使用する権限がありません。", NamedTextColor.RED))
             return
@@ -107,6 +104,7 @@ class WandAndItemUseListener(
                     ),
                 )
             }
+
             Action.RIGHT_CLICK_BLOCK -> {
                 if (clickedBlock == null) return
                 val updated = selectionManager.setPos2(player.uniqueId, clickedBlock.location)
@@ -118,11 +116,13 @@ class WandAndItemUseListener(
                     ),
                 )
             }
+
             Action.RIGHT_CLICK_AIR -> {
                 val current = selectionManager.get(player.uniqueId)?.takeIf { it.worldName == world.name }
                 val shapeText = current?.toAreaShape()?.describe() ?: "未確定 (左クリック=Pos1 / 右クリック=Pos2)"
                 player.sendMessage(Component.text("現在の選択範囲: $shapeText", NamedTextColor.GRAY))
             }
+
             else -> Unit
         }
     }
@@ -150,6 +150,7 @@ class WandAndItemUseListener(
                 player.sendMessage(Component.text(check.message, NamedTextColor.RED))
                 return
             }
+
             ValidationResult.Ok -> Unit
         }
 

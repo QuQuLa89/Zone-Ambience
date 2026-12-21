@@ -39,15 +39,15 @@ class AreaServiceAndHistoryTest {
                 ownerName = "QuQuLa89",
                 shape = AreaShape.Cylinder.of(100.5, 200.5, 64, 80, 12.0),
                 effect =
-                    ParticleEffectConfig(
-                        particle = ParticlePreset.CHERRY_LEAVES,
-                        weather = PseudoWeather.RAIN,
-                        time = TimePreset.SUNSET,
-                        sound = AmbientSoundPreset.RAIN_AND_THUNDER,
-                        density = 4,
-                        itemMaterialKey = "PINK_DYE",
-                        itemDisplayName = "桜雨の結晶",
-                    ),
+                ParticleEffectConfig(
+                    particle = ParticlePreset.CHERRY_LEAVES,
+                    weather = PseudoWeather.RAIN,
+                    time = TimePreset.SUNSET,
+                    sound = AmbientSoundPreset.RAIN_AND_THUNDER,
+                    density = 4,
+                    itemMaterialKey = "PINK_DYE",
+                    itemDisplayName = "桜雨の結晶",
+                ),
                 createdFromItem = true,
             )
         assertEquals(1, service.allAreas().size)

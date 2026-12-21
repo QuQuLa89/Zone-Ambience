@@ -2,9 +2,7 @@ package com.ququla89.zoneambience.model
 
 import java.util.UUID
 
-enum class HistoryAction(
-    val label: String,
-) {
+enum class HistoryAction(val label: String) {
     CREATE("作成"),
     UPDATE("変更"),
     DELETE("削除"),
@@ -13,7 +11,8 @@ enum class HistoryAction(
     ;
 
     companion object {
-        fun fromKey(raw: String?): HistoryAction = entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: UPDATE
+        fun fromKey(raw: String?): HistoryAction =
+            entries.firstOrNull { it.name.equals(raw, ignoreCase = true) } ?: UPDATE
     }
 }
 

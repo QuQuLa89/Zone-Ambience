@@ -9,11 +9,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 
-data class BlockPos(
-    val x: Int,
-    val y: Int,
-    val z: Int,
-)
+data class BlockPos(val x: Int, val y: Int, val z: Int)
 
 data class PlayerSelection(
     val worldName: String,
@@ -31,6 +27,7 @@ data class PlayerSelection(
                 val p2 = pos2 ?: return null
                 AreaShape.Box.of(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z)
             }
+
             ShapeMode.CYLINDER -> {
                 val minY = cylinderMinY ?: p1.y
                 val maxY = cylinderMaxY ?: max(p1.y + 8, minY)
@@ -51,10 +48,7 @@ class SelectionManager {
 
     fun get(playerUuid: UUID): PlayerSelection? = selections[playerUuid]
 
-    fun setPos1(
-        playerUuid: UUID,
-        location: Location,
-    ): PlayerSelection {
+    fun setPos1(playerUuid: UUID, location: Location): PlayerSelection {
         val worldName = location.world?.name ?: ""
         val pos = BlockPos(location.blockX, location.blockY, location.blockZ)
         val current = selections[playerUuid]?.takeIf { it.worldName == worldName }
@@ -98,10 +92,7 @@ class SelectionManager {
         return updated
     }
 
-    fun setPos2(
-        playerUuid: UUID,
-        location: Location,
-    ): PlayerSelection {
+    fun setPos2(playerUuid: UUID, location: Location): PlayerSelection {
         val worldName = location.world?.name ?: ""
         val pos = BlockPos(location.blockX, location.blockY, location.blockZ)
         val current = selections[playerUuid]?.takeIf { it.worldName == worldName }
@@ -135,31 +126,20 @@ class SelectionManager {
         return updated
     }
 
-    fun setMode(
-        playerUuid: UUID,
-        worldName: String,
-        mode: ShapeMode,
-    ): PlayerSelection {
+    fun setMode(playerUuid: UUID, worldName: String, mode: ShapeMode): PlayerSelection {
         val current = selections[playerUuid]?.takeIf { it.worldName == worldName }
         val updated = (current ?: PlayerSelection(worldName = worldName)).copy(mode = mode)
         selections[playerUuid] = updated
         return updated
     }
 
-    fun toggleMode(
-        playerUuid: UUID,
-        worldName: String,
-    ): PlayerSelection {
+    fun toggleMode(playerUuid: UUID, worldName: String): PlayerSelection {
         val current = selections[playerUuid]?.takeIf { it.worldName == worldName }
         val nextMode = (current?.mode ?: ShapeMode.BOX).next()
         return setMode(playerUuid, worldName, nextMode)
     }
 
-    fun setCylinderRadius(
-        playerUuid: UUID,
-        worldName: String,
-        radius: Double,
-    ): PlayerSelection {
+    fun setCylinderRadius(playerUuid: UUID, worldName: String, radius: Double): PlayerSelection {
         val current = selections[playerUuid]?.takeIf { it.worldName == worldName }
         val updated =
             (current ?: PlayerSelection(worldName = worldName, mode = ShapeMode.CYLINDER)).copy(
@@ -170,12 +150,7 @@ class SelectionManager {
         return updated
     }
 
-    fun setCylinderHeight(
-        playerUuid: UUID,
-        worldName: String,
-        minY: Int,
-        maxY: Int,
-    ): PlayerSelection {
+    fun setCylinderHeight(playerUuid: UUID, worldName: String, minY: Int, maxY: Int): PlayerSelection {
         val current = selections[playerUuid]?.takeIf { it.worldName == worldName }
         val updated =
             (current ?: PlayerSelection(worldName = worldName, mode = ShapeMode.CYLINDER)).copy(
@@ -187,10 +162,7 @@ class SelectionManager {
         return updated
     }
 
-    fun buildShape(
-        playerUuid: UUID,
-        worldName: String,
-    ): AreaShape? {
+    fun buildShape(playerUuid: UUID, worldName: String): AreaShape? {
         val selection = selections[playerUuid] ?: return null
         if (selection.worldName != worldName) return null
         return selection.toAreaShape()

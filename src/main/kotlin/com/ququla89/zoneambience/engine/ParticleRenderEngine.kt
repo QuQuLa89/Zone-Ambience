@@ -147,10 +147,7 @@ class ParticleRenderEngine(
         }
     }
 
-    private fun processAmbientSound(
-        player: Player,
-        preset: AmbientSoundPreset,
-    ) {
+    private fun processAmbientSound(player: Player, preset: AmbientSoundPreset) {
         val uuid = player.uniqueId
         val soundKey = preset.soundKey
         if (soundKey != null) {
@@ -201,11 +198,7 @@ class ParticleRenderEngine(
         }
     }
 
-    private fun renderAreaForPlayer(
-        player: Player,
-        area: ParticleArea,
-        budget: Int,
-    ): Int {
+    private fun renderAreaForPlayer(player: Player, area: ParticleArea, budget: Int): Int {
         var used = 0
         val random = ThreadLocalRandom.current()
         val density = area.effect.density.coerceIn(1, 5)
@@ -244,6 +237,7 @@ class ParticleRenderEngine(
 
         when (weather) {
             PseudoWeather.NONE -> Unit
+
             PseudoWeather.RAIN -> {
                 val rainParticle = resolveAnyParticle("RAIN", "FALLING_WATER", "DRIPPING_WATER")
                 val splashParticle = resolveAnyParticle("SPLASH", "WATER_SPLASH")
@@ -264,6 +258,7 @@ class ParticleRenderEngine(
                     }
                 }
             }
+
             PseudoWeather.SNOW -> {
                 val snowParticle = resolveAnyParticle("SNOWFLAKE", "WHITE_ASH", "END_ROD")
                 if (snowParticle != null) {
@@ -275,6 +270,7 @@ class ParticleRenderEngine(
                     }
                 }
             }
+
             PseudoWeather.STORM -> {
                 val rainParticle = resolveAnyParticle("RAIN", "FALLING_WATER", "DRIPPING_WATER")
                 val splashParticle = resolveAnyParticle("SPLASH", "WATER_SPLASH")
@@ -316,11 +312,7 @@ class ParticleRenderEngine(
         return used
     }
 
-    private fun randomPointInside(
-        playerLoc: Location,
-        shape: AreaShape,
-        random: ThreadLocalRandom,
-    ): Location? {
+    private fun randomPointInside(playerLoc: Location, shape: AreaShape, random: ThreadLocalRandom): Location? {
         val world = playerLoc.world ?: return null
         val r = playerRenderRadius
         for (attempt in 0 until 3) {
@@ -338,11 +330,7 @@ class ParticleRenderEngine(
         return null
     }
 
-    private fun randomWeatherDropPoint(
-        playerLoc: Location,
-        shape: AreaShape,
-        random: ThreadLocalRandom,
-    ): Location? {
+    private fun randomWeatherDropPoint(playerLoc: Location, shape: AreaShape, random: ThreadLocalRandom): Location? {
         val world = playerLoc.world ?: return null
         val r = (playerRenderRadius * 0.75).coerceAtLeast(6.0)
         for (attempt in 0 until 3) {
@@ -360,11 +348,7 @@ class ParticleRenderEngine(
         return null
     }
 
-    private fun randomGroundPoint(
-        playerLoc: Location,
-        shape: AreaShape,
-        random: ThreadLocalRandom,
-    ): Location? {
+    private fun randomGroundPoint(playerLoc: Location, shape: AreaShape, random: ThreadLocalRandom): Location? {
         val world = playerLoc.world ?: return null
         val r = (playerRenderRadius * 0.6).coerceAtLeast(5.0)
         val x = playerLoc.x + random.nextDouble(-r, r)
@@ -377,12 +361,7 @@ class ParticleRenderEngine(
         return if (shape.contains(x, y, z)) Location(world, x, y, z) else null
     }
 
-    private fun spawnSafeParticle(
-        player: Player,
-        particle: Particle,
-        loc: Location,
-        preset: ParticlePreset,
-    ): Boolean =
+    private fun spawnSafeParticle(player: Player, particle: Particle, loc: Location, preset: ParticlePreset): Boolean =
         runCatching {
             when (preset) {
                 ParticlePreset.NOTE ->
@@ -395,6 +374,7 @@ class ParticleRenderEngine(
                         0.0,
                         1.0,
                     )
+
                 else -> player.spawnParticle(particle, loc, 1, 0.15, 0.15, 0.15, 0.01)
             }
             true

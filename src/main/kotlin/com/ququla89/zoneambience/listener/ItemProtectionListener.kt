@@ -15,9 +15,7 @@ import org.bukkit.event.player.PlayerInteractEntityEvent
 import org.bukkit.event.player.PlayerInteractEvent
 
 /** ワンドおよびパーティクルアイテムがクラフト・金床・燃料・羊染色など バニラ用途に悪用・誤消費されるのを防止する。 */
-class ItemProtectionListener(
-    private val itemFactory: ParticleItemFactory,
-) : Listener {
+class ItemProtectionListener(private val itemFactory: ParticleItemFactory) : Listener {
     @EventHandler(priority = EventPriority.HIGHEST)
     fun onPrepareCraft(event: PrepareItemCraftEvent) {
         if (event.inventory.matrix.any { itemFactory.isManagedItem(it) }) {

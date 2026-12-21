@@ -16,9 +16,7 @@ import org.bukkit.inventory.ItemStack
 import org.bukkit.persistence.PersistentDataType
 import org.bukkit.plugin.Plugin
 
-class ParticleItemFactory(
-    plugin: Plugin,
-) {
+class ParticleItemFactory(plugin: Plugin) {
     private val wandKey = NamespacedKey(plugin, "wand")
     private val effectItemKey = NamespacedKey(plugin, "effect_item")
     private val particleKey = NamespacedKey(plugin, "particle")
@@ -65,10 +63,7 @@ class ParticleItemFactory(
         return pdc.get(wandKey, PersistentDataType.BYTE) == 1.toByte()
     }
 
-    fun createEffectItem(
-        config: ParticleEffectConfig,
-        amount: Int = 1,
-    ): ItemStack {
+    fun createEffectItem(config: ParticleEffectConfig, amount: Int = 1): ItemStack {
         val normalized = config.normalized()
         val material = resolveNonPlaceableMaterial(normalized.itemMaterialKey)
         val item = ItemStack(material, amount.coerceIn(1, 64))

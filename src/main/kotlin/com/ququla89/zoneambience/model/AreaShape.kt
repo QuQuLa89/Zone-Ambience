@@ -21,11 +21,7 @@ sealed interface AreaShape {
     val minY: Int
     val maxY: Int
 
-    fun contains(
-        x: Double,
-        y: Double,
-        z: Double,
-    ): Boolean
+    fun contains(x: Double, y: Double, z: Double): Boolean
 
     fun volume(): Long
 
@@ -47,17 +43,12 @@ sealed interface AreaShape {
     ) : AreaShape {
         override val mode: ShapeMode = ShapeMode.BOX
 
-        override fun contains(
-            x: Double,
-            y: Double,
-            z: Double,
-        ): Boolean =
-            x >= minX.toDouble() &&
-                x <= (maxX + 1).toDouble() &&
-                y >= minY.toDouble() &&
-                y <= (maxY + 1).toDouble() &&
-                z >= minZ.toDouble() &&
-                z <= (maxZ + 1).toDouble()
+        override fun contains(x: Double, y: Double, z: Double): Boolean = x >= minX.toDouble() &&
+            x <= (maxX + 1).toDouble() &&
+            y >= minY.toDouble() &&
+            y <= (maxY + 1).toDouble() &&
+            z >= minZ.toDouble() &&
+            z <= (maxZ + 1).toDouble()
 
         override fun volume(): Long {
             val dx = Math.addExact((maxX - minX).toLong(), 1L)
@@ -104,22 +95,14 @@ sealed interface AreaShape {
         override fun describe(): String = "Box($minX,$minY,$minZ -> $maxX,$maxY,$maxZ)"
 
         companion object {
-            fun of(
-                x1: Int,
-                y1: Int,
-                z1: Int,
-                x2: Int,
-                y2: Int,
-                z2: Int,
-            ): Box =
-                Box(
-                    minX = min(x1, x2),
-                    minY = min(y1, y2),
-                    minZ = min(z1, z2),
-                    maxX = max(x1, x2),
-                    maxY = max(y1, y2),
-                    maxZ = max(z1, z2),
-                )
+            fun of(x1: Int, y1: Int, z1: Int, x2: Int, y2: Int, z2: Int): Box = Box(
+                minX = min(x1, x2),
+                minY = min(y1, y2),
+                minZ = min(z1, z2),
+                maxX = max(x1, x2),
+                maxY = max(y1, y2),
+                maxZ = max(z1, z2),
+            )
         }
     }
 
@@ -137,11 +120,7 @@ sealed interface AreaShape {
             require(minY <= maxY) { "minY must be <= maxY" }
         }
 
-        override fun contains(
-            x: Double,
-            y: Double,
-            z: Double,
-        ): Boolean {
+        override fun contains(x: Double, y: Double, z: Double): Boolean {
             if (y < minY.toDouble() || y > (maxY + 1).toDouble()) return false
             val dx = x - centerX
             val dz = z - centerZ
@@ -185,36 +164,24 @@ sealed interface AreaShape {
             return points.toList()
         }
 
-        override fun describe(): String =
-            "Cylinder(${String.format(
-                "%.1f",
-                centerX,
-            )},${String.format("%.1f", centerZ)} y=$minY..$maxY r=${String.format("%.1f", radius)})"
+        override fun describe(): String = "Cylinder(${String.format(
+            "%.1f",
+            centerX,
+        )},${String.format("%.1f", centerZ)} y=$minY..$maxY r=${String.format("%.1f", radius)})"
 
         companion object {
-            fun of(
-                centerX: Double,
-                centerZ: Double,
-                y1: Int,
-                y2: Int,
-                radius: Double,
-            ): Cylinder =
-                Cylinder(
-                    centerX = centerX,
-                    centerZ = centerZ,
-                    minY = min(y1, y2),
-                    maxY = max(y1, y2),
-                    radius = radius.coerceAtLeast(0.5),
-                )
+            fun of(centerX: Double, centerZ: Double, y1: Int, y2: Int, radius: Double): Cylinder = Cylinder(
+                centerX = centerX,
+                centerZ = centerZ,
+                minY = min(y1, y2),
+                maxY = max(y1, y2),
+                radius = radius.coerceAtLeast(0.5),
+            )
         }
     }
 }
 
-private fun sampleAxis(
-    minVal: Int,
-    maxVal: Int,
-    step: Int,
-): List<Int> {
+private fun sampleAxis(minVal: Int, maxVal: Int, step: Int): List<Int> {
     val result = LinkedHashSet<Int>()
     result.add(minVal)
     var v = minVal + step

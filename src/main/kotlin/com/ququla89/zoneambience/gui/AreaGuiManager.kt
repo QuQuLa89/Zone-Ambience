@@ -50,11 +50,7 @@ class AreaGuiManager(
         const val SLOT_OPTION_BACK = 31
     }
 
-    fun openList(
-        player: Player,
-        showAll: Boolean = false,
-        page: Int = 0,
-    ) {
+    fun openList(player: Player, showAll: Boolean = false, page: Int = 0) {
         val canViewAll = showAll && player.hasPermission("zoneambience.admin")
         val areas =
             if (canViewAll) {
@@ -113,11 +109,7 @@ class AreaGuiManager(
         player.openInventory(inv)
     }
 
-    fun openEditor(
-        player: Player,
-        area: ParticleArea,
-        returnShowAll: Boolean = false,
-    ) {
+    fun openEditor(player: Player, area: ParticleArea, returnShowAll: Boolean = false) {
         val holder = AreaEditorHolder(areaId = area.id, returnShowAll = returnShowAll)
         val inv =
             Bukkit.createInventory(
@@ -130,14 +122,12 @@ class AreaGuiManager(
         player.openInventory(inv)
     }
 
-    fun handleListClick(
-        player: Player,
-        holder: AreaListHolder,
-        slot: Int,
-    ) {
+    fun handleListClick(player: Player, holder: AreaListHolder, slot: Int) {
         when (slot) {
             SLOT_PREV_PAGE -> if (holder.page > 0) openList(player, holder.showAll, holder.page - 1)
+
             SLOT_NEXT_PAGE -> openList(player, holder.showAll, holder.page + 1)
+
             SLOT_TOGGLE_VISUAL -> {
                 val enabled = areaService.toggleVisual(player.uniqueId)
                 player.sendMessage(
@@ -148,6 +138,7 @@ class AreaGuiManager(
                 )
                 openList(player, holder.showAll, holder.page)
             }
+
             else -> {
                 val areaId = holder.slotAreaIds[slot] ?: return
                 val area = areaService.findById(areaId)
@@ -165,13 +156,7 @@ class AreaGuiManager(
         }
     }
 
-    fun handleEditorClick(
-        player: Player,
-        holder: AreaEditorHolder,
-        inv: Inventory,
-        slot: Int,
-        isRightClick: Boolean,
-    ) {
+    fun handleEditorClick(player: Player, holder: AreaEditorHolder, inv: Inventory, slot: Int, isRightClick: Boolean) {
         val area = areaService.findById(holder.areaId)
         if (area == null) {
             player.closeInventory()
@@ -197,6 +182,7 @@ class AreaGuiManager(
                     openOptionSelector(player, area, EffectSelectionCategory.PARTICLE, holder.returnShowAll)
                 }
             }
+
             SLOT_WEATHER -> {
                 if (isRightClick) {
                     resetConfirmFlags(holder)
@@ -209,6 +195,7 @@ class AreaGuiManager(
                     openOptionSelector(player, area, EffectSelectionCategory.WEATHER, holder.returnShowAll)
                 }
             }
+
             SLOT_TIME -> {
                 if (isRightClick) {
                     resetConfirmFlags(holder)
@@ -221,6 +208,7 @@ class AreaGuiManager(
                     openOptionSelector(player, area, EffectSelectionCategory.TIME, holder.returnShowAll)
                 }
             }
+
             SLOT_SOUND -> {
                 if (isRightClick) {
                     resetConfirmFlags(holder)
@@ -233,6 +221,7 @@ class AreaGuiManager(
                     openOptionSelector(player, area, EffectSelectionCategory.SOUND, holder.returnShowAll)
                 }
             }
+
             SLOT_DENSITY -> {
                 resetConfirmFlags(holder)
                 val nextDensity =
@@ -247,6 +236,7 @@ class AreaGuiManager(
                     } ?: return
                 renderEditorInventory(inv, holder, updated)
             }
+
             SLOT_UPDATE_SHAPE -> {
                 resetConfirmFlags(holder)
                 val newShape = selectionManager.buildShape(player.uniqueId, area.worldName)
@@ -269,6 +259,7 @@ class AreaGuiManager(
                         player.sendMessage(Component.text(check.message, NamedTextColor.RED))
                         return
                     }
+
                     ValidationResult.Ok -> Unit
                 }
                 val updated =
@@ -278,7 +269,9 @@ class AreaGuiManager(
                 player.sendMessage(Component.text("エリアの範囲を更新しました。", NamedTextColor.GREEN))
                 renderEditorInventory(inv, holder, updated)
             }
+
             SLOT_BACK -> openList(player, holder.returnShowAll, 0)
+
             SLOT_RECLAIM -> {
                 holder.confirmDelete = false
                 if (!holder.confirmReclaim) {
@@ -307,6 +300,7 @@ class AreaGuiManager(
                     )
                 }
             }
+
             SLOT_DELETE -> {
                 holder.confirmReclaim = false
                 if (!holder.confirmDelete) {
@@ -320,6 +314,7 @@ class AreaGuiManager(
                     player.sendMessage(Component.text("エリア「${deleted.name}」を削除しました。", NamedTextColor.YELLOW))
                 }
             }
+
             else -> {
                 if (holder.confirmReclaim || holder.confirmDelete) {
                     resetConfirmFlags(holder)
@@ -329,21 +324,15 @@ class AreaGuiManager(
         }
     }
 
-    private fun canEdit(
-        player: Player,
-        area: ParticleArea,
-    ): Boolean = area.ownerUuid == player.uniqueId || player.hasPermission("zoneambience.admin")
+    private fun canEdit(player: Player, area: ParticleArea): Boolean =
+        area.ownerUuid == player.uniqueId || player.hasPermission("zoneambience.admin")
 
     private fun resetConfirmFlags(holder: AreaEditorHolder) {
         holder.confirmReclaim = false
         holder.confirmDelete = false
     }
 
-    private fun renderEditorInventory(
-        inv: Inventory,
-        holder: AreaEditorHolder,
-        area: ParticleArea,
-    ) {
+    private fun renderEditorInventory(inv: Inventory, holder: AreaEditorHolder, area: ParticleArea) {
         val bg = createButton(Material.BLACK_STAINED_GLASS_PANE, " ", emptyList(), NamedTextColor.GRAY)
         for (slot in 0 until EDITOR_SIZE) {
             inv.setItem(slot, bg)
@@ -496,6 +485,7 @@ class AreaGuiManager(
                     )
                 }
             }
+
             EffectSelectionCategory.WEATHER -> {
                 PseudoWeather.entries.forEachIndexed { idx, preset ->
                     if (idx >= 27) return@forEachIndexed
@@ -512,6 +502,7 @@ class AreaGuiManager(
                     )
                 }
             }
+
             EffectSelectionCategory.TIME -> {
                 TimePreset.entries.forEachIndexed { idx, preset ->
                     if (idx >= 27) return@forEachIndexed
@@ -528,6 +519,7 @@ class AreaGuiManager(
                     )
                 }
             }
+
             EffectSelectionCategory.SOUND -> {
                 AmbientSoundPreset.entries.forEachIndexed { idx, preset ->
                     if (idx >= 27) return@forEachIndexed
@@ -549,11 +541,7 @@ class AreaGuiManager(
         player.openInventory(inv)
     }
 
-    fun handleOptionSelectClick(
-        player: Player,
-        holder: AreaOptionSelectHolder,
-        slot: Int,
-    ) {
+    fun handleOptionSelectClick(player: Player, holder: AreaOptionSelectHolder, slot: Int) {
         val area = areaService.findById(holder.areaId)
         if (area == null) {
             player.closeInventory()
@@ -577,10 +565,13 @@ class AreaGuiManager(
                 when (holder.category) {
                     EffectSelectionCategory.PARTICLE ->
                         current.copy(effect = current.effect.copy(particle = ParticlePreset.fromKey(key)))
+
                     EffectSelectionCategory.WEATHER ->
                         current.copy(effect = current.effect.copy(weather = PseudoWeather.fromKey(key)))
+
                     EffectSelectionCategory.TIME ->
                         current.copy(effect = current.effect.copy(time = TimePreset.fromKey(key)))
+
                     EffectSelectionCategory.SOUND ->
                         current.copy(effect = current.effect.copy(sound = AmbientSoundPreset.fromKey(key)))
                 }

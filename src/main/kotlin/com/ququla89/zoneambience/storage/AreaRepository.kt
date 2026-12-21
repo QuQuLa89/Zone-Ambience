@@ -16,10 +16,7 @@ interface AreaRepository {
 
     fun saveAreas(areas: List<ParticleArea>)
 
-    fun saveHistory(
-        history: List<HistoryEntry>,
-        nextHistoryId: Long,
-    )
+    fun saveHistory(history: List<HistoryEntry>, nextHistoryId: Long)
 
     fun savePreferences(disabledPlayers: Set<UUID>)
 }
