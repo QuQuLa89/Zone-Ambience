@@ -1,10 +1,12 @@
 package com.ququla89.zoneambience.listener
 
 import com.ququla89.zoneambience.item.ParticleItemFactory
+import org.bukkit.block.Crafter
 import org.bukkit.event.Event
 import org.bukkit.event.EventHandler
 import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
+import org.bukkit.event.block.CrafterCraftEvent
 import org.bukkit.event.inventory.FurnaceBurnEvent
 import org.bukkit.event.inventory.FurnaceSmeltEvent
 import org.bukkit.event.inventory.PrepareAnvilEvent
@@ -20,6 +22,14 @@ class ItemProtectionListener(private val itemFactory: ParticleItemFactory) : Lis
     fun onPrepareCraft(event: PrepareItemCraftEvent) {
         if (event.inventory.matrix.any { itemFactory.isManagedItem(it) }) {
             event.inventory.result = null
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onCrafterCraft(event: CrafterCraftEvent) {
+        val crafter = event.block.state as? Crafter ?: return
+        if (crafter.inventory.contents.any { itemFactory.isManagedItem(it) }) {
+            event.isCancelled = true
         }
     }
 

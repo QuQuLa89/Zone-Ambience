@@ -44,42 +44,45 @@ sealed interface AreaShape {
         override val mode: ShapeMode = ShapeMode.BOX
 
         override fun contains(x: Double, y: Double, z: Double): Boolean = x >= minX.toDouble() &&
-            x <= (maxX + 1).toDouble() &&
+            x <= (maxX.toLong() + 1L).toDouble() &&
             y >= minY.toDouble() &&
-            y <= (maxY + 1).toDouble() &&
+            y <= (maxY.toLong() + 1L).toDouble() &&
             z >= minZ.toDouble() &&
-            z <= (maxZ + 1).toDouble()
+            z <= (maxZ.toLong() + 1L).toDouble()
 
         override fun volume(): Long {
-            val dx = Math.addExact((maxX - minX).toLong(), 1L)
-            val dy = Math.addExact((maxY - minY).toLong(), 1L)
-            val dz = Math.addExact((maxZ - minZ).toLong(), 1L)
+            val dx = Math.addExact(maxX.toLong() - minX.toLong(), 1L)
+            val dy = Math.addExact(maxY.toLong() - minY.toLong(), 1L)
+            val dz = Math.addExact(maxZ.toLong() - minZ.toLong(), 1L)
             return Math.multiplyExact(Math.multiplyExact(dx, dy), dz)
         }
 
-        fun maxSide(): Int {
-            val dx = maxX - minX + 1
-            val dy = maxY - minY + 1
-            val dz = maxZ - minZ + 1
+        fun maxSide(): Long {
+            val dx = maxX.toLong() - minX.toLong() + 1L
+            val dy = maxY.toLong() - minY.toLong() + 1L
+            val dz = maxZ.toLong() - minZ.toLong() + 1L
             return maxOf(dx, dy, dz)
         }
 
-        override fun center(): Triple<Double, Double, Double> =
-            Triple((minX + maxX + 1) / 2.0, (minY + maxY + 1) / 2.0, (minZ + maxZ + 1) / 2.0)
+        override fun center(): Triple<Double, Double, Double> = Triple(
+            (minX.toLong() + maxX.toLong() + 1L) / 2.0,
+            (minY.toLong() + maxY.toLong() + 1L) / 2.0,
+            (minZ.toLong() + maxZ.toLong() + 1L) / 2.0,
+        )
 
         override fun boundingRadius(): Double {
-            val dx = (maxX - minX + 1) / 2.0
-            val dy = (maxY - minY + 1) / 2.0
-            val dz = (maxZ - minZ + 1) / 2.0
+            val dx = (maxX.toLong() - minX.toLong() + 1L) / 2.0
+            val dy = (maxY.toLong() - minY.toLong() + 1L) / 2.0
+            val dz = (maxZ.toLong() - minZ.toLong() + 1L) / 2.0
             return kotlin.math.sqrt(dx * dx + dy * dy + dz * dz)
         }
 
         override fun sampleProtectionPoints(step: Int): List<Triple<Int, Int, Int>> {
             val safeStep = max(1, step)
             val points = LinkedHashSet<Triple<Int, Int, Int>>()
-            val xs = sampleAxis(minX, maxX, safeStep)
-            val ys = sampleAxis(minY, maxY, safeStep)
-            val zs = sampleAxis(minZ, maxZ, safeStep)
+            val xs = sampleAxis(minX, maxX, safeStep, maxSegments = 32)
+            val ys = sampleAxis(minY, maxY, safeStep, maxSegments = 32)
+            val zs = sampleAxis(minZ, maxZ, safeStep, maxSegments = 32)
             for (x in xs) {
                 for (y in ys) {
                     for (z in zs) {
@@ -121,24 +124,25 @@ sealed interface AreaShape {
         }
 
         override fun contains(x: Double, y: Double, z: Double): Boolean {
-            if (y < minY.toDouble() || y > (maxY + 1).toDouble()) return false
+            if (y < minY.toDouble() || y > (maxY.toLong() + 1L).toDouble()) return false
             val dx = x - centerX
             val dz = z - centerZ
             return dx * dx + dz * dz <= radius * radius
         }
 
         override fun volume(): Long {
-            val h = Math.addExact((maxY - minY).toLong(), 1L)
+            val h = height()
             val area = max(1L, ceil(PI * radius * radius).toLong())
             return Math.multiplyExact(area, h)
         }
 
-        fun height(): Int = maxY - minY + 1
+        fun height(): Long = maxY.toLong() - minY.toLong() + 1L
 
-        override fun center(): Triple<Double, Double, Double> = Triple(centerX, (minY + maxY + 1) / 2.0, centerZ)
+        override fun center(): Triple<Double, Double, Double> =
+            Triple(centerX, (minY.toLong() + maxY.toLong() + 1L) / 2.0, centerZ)
 
         override fun boundingRadius(): Double {
-            val halfH = (maxY - minY + 1) / 2.0
+            val halfH = height() / 2.0
             return kotlin.math.sqrt(radius * radius + halfH * halfH)
         }
 
@@ -146,7 +150,7 @@ sealed interface AreaShape {
             val safeStep = max(1, step)
             val points = LinkedHashSet<Triple<Int, Int, Int>>()
             val ys = sampleAxis(minY, maxY, safeStep)
-            val ringCounts = max(1, ceil(radius / safeStep).toInt())
+            val ringCounts = max(1, ceil(radius / safeStep).toInt().coerceAtMost(32))
             val angleCount = max(8, ceil(2.0 * PI * radius / safeStep).toInt().coerceAtMost(32))
 
             for (y in ys) {
@@ -181,14 +185,24 @@ sealed interface AreaShape {
     }
 }
 
-private fun sampleAxis(minVal: Int, maxVal: Int, step: Int): List<Int> {
+internal fun sampleAxis(minVal: Int, maxVal: Int, step: Int, maxSegments: Int = 256): List<Int> {
+    val low = min(minVal, maxVal).toLong()
+    val high = max(minVal, maxVal).toLong()
+    val span = high - low
+    if (span == 0L) return listOf(low.toInt())
+
+    val safeStep = max(1, step).toLong()
+    val safeMaxSegments = max(1, maxSegments).toLong()
+    val minStepForCap = (span + safeMaxSegments - 1L) / safeMaxSegments
+    val effectiveStep = max(safeStep, minStepForCap)
+
     val result = LinkedHashSet<Int>()
-    result.add(minVal)
-    var v = minVal + step
-    while (v < maxVal) {
-        result.add(v)
-        v += step
+    result.add(low.toInt())
+    var v = low + effectiveStep
+    while (v < high) {
+        result.add(v.toInt())
+        v += effectiveStep
     }
-    result.add(maxVal)
+    result.add(high.toInt())
     return result.toList()
 }
