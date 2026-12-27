@@ -126,4 +126,27 @@ class AreaServiceAndHistoryTest {
         }
         assertEquals(3, service.listHistory(limit = 100).size)
     }
+
+    @Test
+    fun `reclaimArea rejects command-created area with createdFromItem false`() {
+        val ownerUuid = UUID.randomUUID()
+        val service = AreaService(YamlAreaRepository(tempDir.toFile()), maxHistoryEntries = 10)
+        service.load()
+
+        val area =
+            service.createArea(
+                id = "cmd_area",
+                name = "cmd_area",
+                worldName = "world",
+                ownerUuid = ownerUuid,
+                ownerName = "QuQuLa89",
+                shape = AreaShape.Box.of(0, 64, 0, 5, 70, 5),
+                effect = ParticleEffectConfig(),
+                createdFromItem = false,
+            )
+
+        val reclaimed = service.reclaimArea(area.id, ownerUuid, "QuQuLa89")
+        assertNull(reclaimed)
+        assertNotNull(service.findById(area.id))
+    }
 }

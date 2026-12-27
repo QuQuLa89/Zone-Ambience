@@ -50,6 +50,13 @@ class WandAndItemUseListener(
             val targetArea = visualizer.findTargetedAreaCenter(player)
             if (targetArea != null) {
                 event.isCancelled = true
+                val canEdit =
+                    player.hasPermission("zoneambience.admin") ||
+                        (targetArea.ownerUuid == player.uniqueId && player.hasPermission("zoneambience.wand"))
+                if (!canEdit) {
+                    player.sendMessage(Component.text("このエリアを編集する権限がありません。", NamedTextColor.RED))
+                    return
+                }
                 guiManager.openEditor(player, targetArea)
                 return
             }

@@ -6,6 +6,7 @@ import com.ququla89.zoneambience.gui.AreaGuiManager
 import com.ququla89.zoneambience.item.ParticleItemFactory
 import com.ququla89.zoneambience.model.AreaIdValidator
 import com.ququla89.zoneambience.model.BuiltInItemPresets
+import com.ququla89.zoneambience.model.ParticleArea
 import com.ququla89.zoneambience.model.ParticleEffectConfig
 import com.ququla89.zoneambience.model.ParticlePreset
 import com.ququla89.zoneambience.model.ShapeMode
@@ -277,7 +278,7 @@ class ZoneAmbienceCommand(
             player.sendMessage(Component.text("エリア「$query」が見つかりません。", NamedTextColor.RED))
             return
         }
-        if (area.ownerUuid != player.uniqueId && !player.hasPermission("zoneambience.admin")) {
+        if (!canManageArea(player, area)) {
             player.sendMessage(Component.text("このエリアを編集する権限がありません。", NamedTextColor.RED))
             return
         }
@@ -295,11 +296,7 @@ class ZoneAmbienceCommand(
             sender.sendMessage(Component.text("エリア「$query」が見つかりません。", NamedTextColor.RED))
             return
         }
-        if (
-            sender is Player &&
-            area.ownerUuid != sender.uniqueId &&
-            !sender.hasPermission("zoneambience.admin")
-        ) {
+        if (sender is Player && !canManageArea(sender, area)) {
             sender.sendMessage(Component.text("このエリアを削除する権限がありません。", NamedTextColor.RED))
             return
         }
@@ -411,6 +408,10 @@ class ZoneAmbienceCommand(
         }
     }
 
+    private fun canManageArea(player: Player, area: ParticleArea): Boolean =
+        player.hasPermission("zoneambience.admin") ||
+            (area.ownerUuid == player.uniqueId && player.hasPermission("zoneambience.wand"))
+
     private fun requirePlayer(sender: CommandSender): Player? {
         if (sender is Player) return sender
         sender.sendMessage(Component.text("このコマンドはプレイヤーのみ実行できます。", NamedTextColor.RED))
@@ -484,17 +485,24 @@ class ZoneAmbienceCommand(
 
                 "edit",
                 "remove",
-                "history",
                 -> {
                     val player = sender as? Player
                     areaService
                         .allAreas()
-                        .filter {
-                            player == null ||
-                                it.ownerUuid == player.uniqueId ||
-                                player.hasPermission("zoneambience.admin")
-                        }.map { it.name }
+                        .filter { player == null || canManageArea(player, it) }
+                        .map { it.name }
                         .filter { it.startsWith(args[1], ignoreCase = true) }
+                }
+
+                "history" -> {
+                    if (!sender.hasPermission("zoneambience.history")) {
+                        emptyList()
+                    } else {
+                        areaService
+                            .allAreas()
+                            .map { it.name }
+                            .filter { it.startsWith(args[1], ignoreCase = true) }
+                    }
                 }
 
                 "give" ->

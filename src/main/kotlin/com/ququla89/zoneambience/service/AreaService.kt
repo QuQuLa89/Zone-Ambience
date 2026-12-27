@@ -171,8 +171,11 @@ class AreaService(private val repository: AreaRepository, private val maxHistory
         return removed
     }
 
-    fun reclaimArea(id: String, actorUuid: UUID, actorName: String): ParticleArea? =
-        deleteArea(id, actorUuid, actorName, HistoryAction.RECLAIM)
+    fun reclaimArea(id: String, actorUuid: UUID, actorName: String): ParticleArea? {
+        val current = areas[id] ?: return null
+        if (!current.createdFromItem) return null
+        return deleteArea(id, actorUuid, actorName, HistoryAction.RECLAIM)
+    }
 
     fun listHistory(areaQuery: String? = null, limit: Int = 20): List<HistoryEntry> {
         val safeLimit = limit.coerceIn(1, 100)

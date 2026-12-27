@@ -58,6 +58,8 @@ class AreaVisualizer(
         val eye = player.eyeLocation
         val dir = eye.direction.clone().normalize()
         val isAdmin = player.hasPermission("zoneambience.admin")
+        val hasWandPermission = player.hasPermission("zoneambience.wand")
+        if (!isAdmin && !hasWandPermission) return null
 
         var bestArea: ParticleArea? = null
         var bestAlong = Double.MAX_VALUE
@@ -102,6 +104,8 @@ class AreaVisualizer(
             }
 
             val isAdmin = player.hasPermission("zoneambience.admin")
+            val hasWandPermission = player.hasPermission("zoneambience.wand")
+            if (!isAdmin && !hasWandPermission) continue
             val pLoc = player.location
             for (area in areaService.areasInWorld(world.name)) {
                 if (!isAdmin && area.ownerUuid != player.uniqueId) continue
