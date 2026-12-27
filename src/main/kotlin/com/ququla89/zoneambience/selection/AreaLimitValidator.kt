@@ -62,7 +62,7 @@ class AreaLimitValidator(
     private fun validateShapeLimits(shape: AreaShape): String? {
         return when (shape) {
             is AreaShape.Box -> {
-                if (shape.maxSide() > limits.maxBoxSide) {
+                if (shape.maxSide() > limits.maxBoxSide.toLong()) {
                     return "四角エリアの一辺が上限 (${limits.maxBoxSide} ブロック) を超えています。"
                 }
                 val volume = runCatching { shape.volume() }.getOrDefault(Long.MAX_VALUE)
@@ -76,7 +76,7 @@ class AreaLimitValidator(
                 if (shape.radius > limits.maxCylinderRadius) {
                     return "円柱エリアの半径が上限 (${limits.maxCylinderRadius}) を超えています。"
                 }
-                if (shape.height() > limits.maxCylinderHeight) {
+                if (shape.height() > limits.maxCylinderHeight.toLong()) {
                     return "円柱エリアの高さが上限 (${limits.maxCylinderHeight}) を超えています。"
                 }
                 null

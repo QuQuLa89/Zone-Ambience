@@ -170,6 +170,17 @@ class ZoneAmbienceCommand(
             player.sendMessage(Component.text("使い方: /zamb height <minY> <maxY>", NamedTextColor.YELLOW))
             return
         }
+        val worldMinY = player.world.minHeight
+        val worldMaxY = player.world.maxHeight
+        if (minY !in worldMinY..worldMaxY || maxY !in worldMinY..worldMaxY) {
+            player.sendMessage(
+                Component.text(
+                    "高さはワールドの範囲内 ($worldMinY..$worldMaxY) で指定してください。",
+                    NamedTextColor.RED,
+                ),
+            )
+            return
+        }
         selectionManager.setCylinderHeight(player.uniqueId, player.world.name, minY, maxY)
         player.sendMessage(Component.text("円柱モードの高さを Y=$minY..$maxY に設定しました。", NamedTextColor.AQUA))
     }
