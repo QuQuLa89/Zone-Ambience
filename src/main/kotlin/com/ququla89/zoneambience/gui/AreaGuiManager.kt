@@ -26,6 +26,7 @@ class AreaGuiManager(
     private val itemFactory: ParticleItemFactory,
     private val selectionManager: SelectionManager,
     private val limitValidator: AreaLimitValidator,
+    private val buttonFactory: (Material, String, List<String>, NamedTextColor) -> ItemStack = ::defaultCreateButton,
 ) {
     companion object {
         const val LIST_SIZE = 54
@@ -273,6 +274,13 @@ class AreaGuiManager(
             SLOT_BACK -> openList(player, holder.returnShowAll, 0)
 
             SLOT_RECLAIM -> {
+                if (!area.createdFromItem) {
+                    resetConfirmFlags(holder)
+                    player.sendMessage(
+                        Component.text("コマンドで作成されたエリアはアイテムとして回収できません。", NamedTextColor.RED),
+                    )
+                    return
+                }
                 holder.confirmDelete = false
                 if (!holder.confirmReclaim) {
                     holder.confirmReclaim = true
@@ -324,8 +332,8 @@ class AreaGuiManager(
         }
     }
 
-    private fun canEdit(player: Player, area: ParticleArea): Boolean =
-        area.ownerUuid == player.uniqueId || player.hasPermission("zoneambience.admin")
+    internal fun canEdit(player: Player, area: ParticleArea): Boolean = player.hasPermission("zoneambience.admin") ||
+        (area.ownerUuid == player.uniqueId && player.hasPermission("zoneambience.wand"))
 
     private fun resetConfirmFlags(holder: AreaEditorHolder) {
         holder.confirmReclaim = false
@@ -400,24 +408,26 @@ class AreaGuiManager(
             createButton(Material.ARROW, "一覧へ戻る", listOf("エリア一覧メニューへ戻ります"), NamedTextColor.WHITE),
         )
 
-        inv.setItem(
-            SLOT_RECLAIM,
-            if (holder.confirmReclaim) {
-                createButton(
-                    Material.EMERALD_BLOCK,
-                    "【確認】もう一度クリックで回収！",
-                    listOf("エリアを撤去し、現在の設定で", "パーティクルアイテムを1個返却します"),
-                    NamedTextColor.GREEN,
-                )
-            } else {
-                createButton(
-                    Material.CHEST,
-                    "撤去してアイテムとして回収",
-                    listOf("空間から撤去してアイテムに戻します", "※アイテムはインベントリへ入ります"),
-                    NamedTextColor.GOLD,
-                )
-            },
-        )
+        if (area.createdFromItem) {
+            inv.setItem(
+                SLOT_RECLAIM,
+                if (holder.confirmReclaim) {
+                    createButton(
+                        Material.EMERALD_BLOCK,
+                        "【確認】もう一度クリックで回収！",
+                        listOf("エリアを撤去し、現在の設定で", "パーティクルアイテムを1個返却します"),
+                        NamedTextColor.GREEN,
+                    )
+                } else {
+                    createButton(
+                        Material.CHEST,
+                        "撤去してアイテムとして回収",
+                        listOf("空間から撤去してアイテムに戻します", "※アイテムはインベントリへ入ります"),
+                        NamedTextColor.GOLD,
+                    )
+                },
+            )
+        }
 
         inv.setItem(
             SLOT_DELETE,
@@ -622,19 +632,26 @@ class AreaGuiManager(
         title: String,
         loreLines: List<String>,
         color: NamedTextColor,
-    ): ItemStack {
-        val item = ItemStack(material, 1)
-        val meta = item.itemMeta ?: return item
-        meta.displayName(Component.text(title, color).decoration(TextDecoration.ITALIC, false))
-        if (loreLines.isNotEmpty()) {
-            meta.lore(
-                loreLines.map {
-                    Component.text(it, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false)
-                },
-            )
-        }
-        meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES)
-        item.itemMeta = meta
-        return item
+    ): ItemStack = buttonFactory(material, title, loreLines, color)
+}
+
+private fun defaultCreateButton(
+    material: Material,
+    title: String,
+    loreLines: List<String>,
+    color: NamedTextColor,
+): ItemStack {
+    val item = ItemStack(material, 1)
+    val meta = item.itemMeta ?: return item
+    meta.displayName(Component.text(title, color).decoration(TextDecoration.ITALIC, false))
+    if (loreLines.isNotEmpty()) {
+        meta.lore(
+            loreLines.map {
+                Component.text(it, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false)
+            },
+        )
     }
+    meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES)
+    item.itemMeta = meta
+    return item
 }

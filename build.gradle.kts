@@ -7,7 +7,7 @@ plugins {
 }
 
 group = "com.ququla89"
-version = "1.0.1"
+version = "1.0.2"
 
 val pluginVersion = version.toString()
 
