@@ -12,6 +12,9 @@ import com.ququla89.zoneambience.model.PseudoWeather
 import com.ququla89.zoneambience.model.TimePreset
 import org.bukkit.configuration.ConfigurationSection
 import org.bukkit.configuration.file.YamlConfiguration
+import org.bukkit.plugin.IllegalPluginAccessException
+import org.bukkit.plugin.Plugin
+import org.bukkit.scheduler.BukkitTask
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
@@ -19,7 +22,41 @@ import java.util.UUID
 import java.util.logging.Level
 import java.util.logging.Logger
 
-class YamlAreaRepository(private val dataFolder: File, private val logger: Logger? = null) : AreaRepository {
+class YamlAreaRepository(
+    private val dataFolder: File,
+    private val logger: Logger? = null,
+    private val plugin: Plugin? = null,
+    private val debounceTicks: Long = DEFAULT_DEBOUNCE_TICKS,
+) : AreaRepository {
+    private data class Versioned<T>(val generation: Long, val value: T)
+
+    private data class HistorySnapshot(val entries: List<HistoryEntry>, val nextHistoryId: Long)
+
+    private data class FlushBatch(
+        val areas: Versioned<List<ParticleArea>>?,
+        val history: Versioned<HistorySnapshot>?,
+        val preferences: Versioned<Set<UUID>>?,
+    ) {
+        val isEmpty: Boolean
+            get() = areas == null && history == null && preferences == null
+    }
+
+    private val stateLock = Any()
+    private val ioLock = Any()
+
+    private var areasGeneration = 0L
+    private var historyGeneration = 0L
+    private var preferencesGeneration = 0L
+
+    private var lastWrittenAreasGen = 0L
+    private var lastWrittenHistoryGen = 0L
+    private var lastWrittenPreferencesGen = 0L
+
+    private var pendingAreas: Versioned<List<ParticleArea>>? = null
+    private var pendingHistory: Versioned<HistorySnapshot>? = null
+    private var pendingPreferences: Versioned<Set<UUID>>? = null
+    private var debounceTask: BukkitTask? = null
+
     private val areasFile: File
         get() = File(dataFolder, "areas.yml")
 
@@ -40,6 +77,146 @@ class YamlAreaRepository(private val dataFolder: File, private val logger: Logge
     }
 
     override fun saveAreas(areas: List<ParticleArea>) {
+        val snapshot = areas.toList()
+        val syncBatch =
+            synchronized(stateLock) {
+                val versioned = Versioned(++areasGeneration, snapshot)
+                if (canScheduleAsync()) {
+                    pendingAreas = versioned
+                    scheduleDebounceLocked()
+                } else {
+                    pendingAreas = null
+                    FlushBatch(areas = versioned, history = null, preferences = null)
+                }
+            }
+        if (syncBatch != null) {
+            writeBatch(syncBatch)
+        }
+    }
+
+    override fun saveHistory(history: List<HistoryEntry>, nextHistoryId: Long) {
+        val snapshot = HistorySnapshot(history.toList(), nextHistoryId)
+        val syncBatch =
+            synchronized(stateLock) {
+                val versioned = Versioned(++historyGeneration, snapshot)
+                if (canScheduleAsync()) {
+                    pendingHistory = versioned
+                    scheduleDebounceLocked()
+                } else {
+                    pendingHistory = null
+                    FlushBatch(areas = null, history = versioned, preferences = null)
+                }
+            }
+        if (syncBatch != null) {
+            writeBatch(syncBatch)
+        }
+    }
+
+    override fun savePreferences(disabledPlayers: Set<UUID>) {
+        val snapshot = disabledPlayers.toSet()
+        val syncBatch =
+            synchronized(stateLock) {
+                val versioned = Versioned(++preferencesGeneration, snapshot)
+                if (canScheduleAsync()) {
+                    pendingPreferences = versioned
+                    scheduleDebounceLocked()
+                } else {
+                    pendingPreferences = null
+                    FlushBatch(areas = null, history = null, preferences = versioned)
+                }
+            }
+        if (syncBatch != null) {
+            writeBatch(syncBatch)
+        }
+    }
+
+    override fun flushSync() {
+        val batch =
+            synchronized(stateLock) {
+                debounceTask?.cancel()
+                debounceTask = null
+                takePendingLocked()
+            }
+        writeBatch(batch)
+    }
+
+    private fun canScheduleAsync(): Boolean {
+        val targetPlugin = plugin ?: return false
+        return targetPlugin.isEnabled
+    }
+
+    private fun scheduleDebounceLocked(): FlushBatch? {
+        if (debounceTask != null) return null
+        val targetPlugin = plugin ?: return takePendingLocked()
+        return try {
+            debounceTask =
+                targetPlugin.server.scheduler.runTaskLater(
+                    targetPlugin,
+                    Runnable { dispatchAsyncFlush() },
+                    debounceTicks.coerceAtLeast(1L),
+                )
+            null
+        } catch (_: IllegalPluginAccessException) {
+            takePendingLocked()
+        }
+    }
+
+    private fun dispatchAsyncFlush() {
+        val batch =
+            synchronized(stateLock) {
+                debounceTask = null
+                takePendingLocked()
+            }
+        if (batch.isEmpty) return
+
+        val targetPlugin = plugin
+        if (targetPlugin == null || !targetPlugin.isEnabled) {
+            writeBatch(batch)
+            return
+        }
+        try {
+            targetPlugin.server.scheduler.runTaskAsynchronously(
+                targetPlugin,
+                Runnable { writeBatch(batch) },
+            )
+        } catch (_: IllegalPluginAccessException) {
+            writeBatch(batch)
+        }
+    }
+
+    private fun takePendingLocked(): FlushBatch {
+        val batch = FlushBatch(pendingAreas, pendingHistory, pendingPreferences)
+        pendingAreas = null
+        pendingHistory = null
+        pendingPreferences = null
+        return batch
+    }
+
+    private fun writeBatch(batch: FlushBatch) {
+        if (batch.isEmpty) return
+        synchronized(ioLock) {
+            batch.areas?.let { versioned ->
+                if (versioned.generation > lastWrittenAreasGen) {
+                    writeAreasSync(versioned.value)
+                    lastWrittenAreasGen = versioned.generation
+                }
+            }
+            batch.history?.let { versioned ->
+                if (versioned.generation > lastWrittenHistoryGen) {
+                    writeHistorySync(versioned.value.entries, versioned.value.nextHistoryId)
+                    lastWrittenHistoryGen = versioned.generation
+                }
+            }
+            batch.preferences?.let { versioned ->
+                if (versioned.generation > lastWrittenPreferencesGen) {
+                    writePreferencesSync(versioned.value)
+                    lastWrittenPreferencesGen = versioned.generation
+                }
+            }
+        }
+    }
+
+    private fun writeAreasSync(areas: List<ParticleArea>) {
         val yaml = YamlConfiguration()
         for (area in areas) {
             if (!AreaIdValidator.isValid(area.id)) continue
@@ -49,7 +226,7 @@ class YamlAreaRepository(private val dataFolder: File, private val logger: Logge
         atomicWrite(areasFile, yaml.saveToString())
     }
 
-    override fun saveHistory(history: List<HistoryEntry>, nextHistoryId: Long) {
+    private fun writeHistorySync(history: List<HistoryEntry>, nextHistoryId: Long) {
         val yaml = YamlConfiguration()
         yaml.set("next-id", nextHistoryId)
         for (entry in history) {
@@ -70,10 +247,14 @@ class YamlAreaRepository(private val dataFolder: File, private val logger: Logge
         atomicWrite(historyFile, yaml.saveToString())
     }
 
-    override fun savePreferences(disabledPlayers: Set<UUID>) {
+    private fun writePreferencesSync(disabledPlayers: Set<UUID>) {
         val yaml = YamlConfiguration()
         yaml.set("disabled-players", disabledPlayers.map { it.toString() }.sorted())
         atomicWrite(preferencesFile, yaml.saveToString())
+    }
+
+    companion object {
+        const val DEFAULT_DEBOUNCE_TICKS: Long = 20L
     }
 
     private fun loadAreas(): List<ParticleArea> {

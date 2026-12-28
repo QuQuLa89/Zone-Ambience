@@ -19,4 +19,6 @@ interface AreaRepository {
     fun saveHistory(history: List<HistoryEntry>, nextHistoryId: Long)
 
     fun savePreferences(disabledPlayers: Set<UUID>)
+
+    fun flushSync() {}
 }

@@ -34,7 +34,7 @@ class ZoneAmbiencePlugin : JavaPlugin() {
         saveDefaultConfig()
 
         val maxHistory = config.getInt("history.max-entries", 500).coerceAtLeast(1)
-        val repository = YamlAreaRepository(dataFolder, logger)
+        val repository = YamlAreaRepository(dataFolder, logger, this)
         areaService = AreaService(repository, maxHistory)
         areaService.load()
 
@@ -104,6 +104,7 @@ class ZoneAmbiencePlugin : JavaPlugin() {
         }
         if (::areaService.isInitialized) {
             areaService.saveAll()
+            areaService.flushSync()
         }
     }
 }

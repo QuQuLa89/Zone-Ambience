@@ -7,7 +7,7 @@ plugins {
 }
 
 group = "com.ququla89"
-version = "1.0.2"
+version = "1.0.3"
 
 val pluginVersion = version.toString()
 
@@ -27,6 +27,10 @@ dependencies {
     testImplementation(kotlin("test-junit5"))
     testImplementation("org.mockito:mockito-core:5.25.0")
     testImplementation("io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT")
+    testImplementation("com.sk89q.worldguard:worldguard-bukkit:7.0.13") {
+        exclude(group = "org.bukkit")
+        exclude(group = "org.spigotmc")
+    }
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 

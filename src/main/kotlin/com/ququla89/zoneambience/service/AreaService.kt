@@ -46,6 +46,10 @@ class AreaService(private val repository: AreaRepository, private val maxHistory
         repository.savePreferences(disabledPlayers.toSet())
     }
 
+    fun flushSync() {
+        repository.flushSync()
+    }
+
     fun isVisualEnabled(playerUuid: UUID): Boolean = !disabledPlayers.contains(playerUuid)
 
     fun toggleVisual(playerUuid: UUID): Boolean {
